@@ -1,0 +1,517 @@
+{
+  "name": "Escape The Brainrot Base",
+  "tree": {
+    "$className": "DataModel",
+
+    "ReplicatedStorage": {
+      "Shared": {
+        "$path": "src/shared"
+      },
+      "Remotes": {
+        "$className": "Folder",
+        "RequestSteal":    { "$className": "RemoteEvent" },
+        "StealSuccess":    { "$className": "RemoteEvent" },
+        "StealFailed":     { "$className": "RemoteEvent" },
+        "PlaceBrainrot":   { "$className": "RemoteEvent" },
+        "BrainrotPlaced":  { "$className": "RemoteEvent" },
+        "UpdateMoney":     { "$className": "RemoteEvent" },
+        "UpdateInventory": { "$className": "RemoteEvent" },
+        "SellBrainrot":    { "$className": "RemoteEvent" },
+        "RequestRebirth":  { "$className": "RemoteEvent" },
+        "BuyGear":         { "$className": "RemoteEvent" },
+        "EquipGear":       { "$className": "RemoteEvent" },
+        "OpenLuckyBlock":  { "$className": "RemoteEvent" },
+        "AdminCommand":    { "$className": "RemoteEvent" },
+        "EventStarted":    { "$className": "RemoteEvent" },
+        "EventEnded":      { "$className": "RemoteEvent" },
+        "NotifySteal":     { "$className": "RemoteEvent" },
+        "GetInventory":    { "$className": "RemoteFunction" },
+        "GetLeaderboard":  { "$className": "RemoteFunction" },
+        "GetPlayerData":   { "$className": "RemoteFunction" }
+      }
+    },
+
+    "ServerScriptService": {
+      "Server": {
+        "$path": "src/server"
+      }
+    },
+
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "Client": {
+          "$path": "src/client"
+        }
+      }
+    },
+
+    "Workspace": {
+      "$properties": {
+        "FilteringEnabled": true
+      },
+      "Baseplate": {
+        "$className": "Part",
+        "$properties": {
+          "Anchored": true,
+          "Color": [0.227, 0.647, 0.227],
+          "Material": "Grass",
+          "Locked": true,
+          "Position": [0, -10, 0],
+          "Size": [512, 20, 512]
+        }
+      },
+      "ActiveBases": {
+        "$className": "Folder"
+      },
+      "NPCBases": {
+        "$className": "Folder"
+      },
+      "SpawnPoints": {
+        "$className": "Folder"
+      },
+      "LuckyBlocks": {
+        "$className": "Folder"
+      },
+      "Zones": {
+        "$className": "Folder"
+      },
+
+      "Shops": {
+        "$className": "Folder",
+
+        "SellStand_Platform": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [10, 0.5, 8],
+            "Position": [-73.85, 2.99, 11.66],
+            "Color": [0.314, 0.706, 0.314],
+            "Material": "SmoothPlastic"
+          }
+        },
+        "SellStand_Roof_Green": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [10, 0.3, 4],
+            "Position": [-73.85, 7.99, 9.66],
+            "Color": [0.235, 0.784, 0.235],
+            "Material": "SmoothPlastic"
+          }
+        },
+        "SellStand_Roof_White": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [10, 0.3, 4],
+            "Position": [-73.85, 7.99, 13.66],
+            "Color": [0.941, 0.941, 0.941],
+            "Material": "SmoothPlastic"
+          }
+        },
+        "SellStand_Pillar1": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [0.5, 5, 0.5],
+            "Position": [-78.35, 5.49, 8.16],
+            "Color": [0.392, 0.392, 0.392],
+            "Material": "Metal"
+          }
+        },
+        "SellStand_Pillar2": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [0.5, 5, 0.5],
+            "Position": [-69.35, 5.49, 8.16],
+            "Color": [0.392, 0.392, 0.392],
+            "Material": "Metal"
+          }
+        },
+        "SellStand_Pillar3": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [0.5, 5, 0.5],
+            "Position": [-78.35, 5.49, 15.16],
+            "Color": [0.392, 0.392, 0.392],
+            "Material": "Metal"
+          }
+        },
+        "SellStand_Pillar4": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [0.5, 5, 0.5],
+            "Position": [-69.35, 5.49, 15.16],
+            "Color": [0.392, 0.392, 0.392],
+            "Material": "Metal"
+          }
+        },
+
+        "GearsStand_Platform": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [10, 0.5, 8],
+            "Position": [73.99, 2.99, 16.33],
+            "Color": [0.314, 0.706, 0.314],
+            "Material": "SmoothPlastic"
+          }
+        },
+        "GearsStand_Roof_Green": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [10, 0.3, 4],
+            "Position": [73.99, 7.99, 14.33],
+            "Color": [0.235, 0.784, 0.235],
+            "Material": "SmoothPlastic"
+          }
+        },
+        "GearsStand_Roof_White": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [10, 0.3, 4],
+            "Position": [73.99, 7.99, 18.33],
+            "Color": [0.941, 0.941, 0.941],
+            "Material": "SmoothPlastic"
+          }
+        },
+        "GearsStand_Pillar1": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [0.5, 5, 0.5],
+            "Position": [69.49, 5.49, 12.83],
+            "Color": [0.392, 0.392, 0.392],
+            "Material": "Metal"
+          }
+        },
+        "GearsStand_Pillar2": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [0.5, 5, 0.5],
+            "Position": [78.49, 5.49, 12.83],
+            "Color": [0.392, 0.392, 0.392],
+            "Material": "Metal"
+          }
+        },
+        "GearsStand_Pillar3": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [0.5, 5, 0.5],
+            "Position": [69.49, 5.49, 19.83],
+            "Color": [0.392, 0.392, 0.392],
+            "Material": "Metal"
+          }
+        },
+        "GearsStand_Pillar4": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [0.5, 5, 0.5],
+            "Position": [78.49, 5.49, 19.83],
+            "Color": [0.392, 0.392, 0.392],
+            "Material": "Metal"
+          }
+        },
+
+        "UpgradeStand_Platform": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [10, 0.5, 8],
+            "Position": [0, 1, 40],
+            "Color": [0.784, 0.196, 0.196],
+            "Material": "SmoothPlastic"
+          }
+        },
+        "UpgradeStand_Neon": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [10, 0.2, 8],
+            "Position": [0, 1.3, 40],
+            "Color": [1.0, 0.235, 0.235],
+            "Material": "Neon",
+            "Transparency": 0.5
+          }
+        },
+        "UpgradeStand_Roof_Red": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [10, 0.3, 4],
+            "Position": [0, 6, 38],
+            "Color": [0.863, 0.157, 0.157],
+            "Material": "SmoothPlastic"
+          }
+        },
+        "UpgradeStand_Roof_White": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [10, 0.3, 4],
+            "Position": [0, 6, 42],
+            "Color": [0.941, 0.941, 0.941],
+            "Material": "SmoothPlastic"
+          }
+        },
+        "UpgradeStand_Pillar1": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [0.5, 5, 0.5],
+            "Position": [-4.5, 3.5, 36.5],
+            "Color": [0.392, 0.392, 0.392],
+            "Material": "Metal"
+          }
+        },
+        "UpgradeStand_Pillar2": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [0.5, 5, 0.5],
+            "Position": [4.5, 3.5, 36.5],
+            "Color": [0.392, 0.392, 0.392],
+            "Material": "Metal"
+          }
+        },
+        "UpgradeStand_Pillar3": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [0.5, 5, 0.5],
+            "Position": [-4.5, 3.5, 43.5],
+            "Color": [0.392, 0.392, 0.392],
+            "Material": "Metal"
+          }
+        },
+        "UpgradeStand_Pillar4": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [0.5, 5, 0.5],
+            "Position": [4.5, 3.5, 43.5],
+            "Color": [0.392, 0.392, 0.392],
+            "Material": "Metal"
+          }
+        }
+      },
+
+      "Decorations": {
+        "$className": "Folder",
+
+        "CentralPath": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [10, 0.5, 300],
+            "Position": [0, 0.5, -150],
+            "Color": [0.471, 0.392, 0.549],
+            "Material": "Slate"
+          }
+        },
+        "Ocean": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [1000, 1, 1000],
+            "Position": [0, -1, -150],
+            "Color": [0.118, 0.314, 0.627],
+            "Material": "SmoothPlastic",
+            "Transparency": 0.3
+          }
+        },
+        "Hill_Left": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [40, 8, 300],
+            "Position": [-80, 4, -150],
+            "Color": [0.235, 0.549, 0.157],
+            "Material": "Grass"
+          }
+        },
+        "Hill_Right": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [40, 8, 300],
+            "Position": [80, 4, -150],
+            "Color": [0.235, 0.549, 0.157],
+            "Material": "Grass"
+          }
+        },
+        "SpawnPlatform": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [20, 0.5, 20],
+            "Position": [0, 0.5, 20],
+            "Color": [0.784, 0.784, 0.784],
+            "Material": "Marble"
+          }
+        },
+
+        "ZoneSign_Easy": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [0.5, 6, 0.5],
+            "Position": [0, 5, -5],
+            "Color": [0.235, 0.235, 0.235],
+            "Material": "Metal"
+          }
+        },
+        "ZoneSign_Medium": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [0.5, 6, 0.5],
+            "Position": [0, 5, -40],
+            "Color": [0.235, 0.235, 0.235],
+            "Material": "Metal"
+          }
+        },
+        "ZoneSign_Normal": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [0.5, 6, 0.5],
+            "Position": [0, 5, -80],
+            "Color": [0.235, 0.235, 0.235],
+            "Material": "Metal"
+          }
+        },
+        "ZoneSign_Hard": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [0.5, 6, 0.5],
+            "Position": [0, 5, -120],
+            "Color": [0.235, 0.235, 0.235],
+            "Material": "Metal"
+          }
+        },
+        "ZoneSign_Ultimate": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [0.5, 6, 0.5],
+            "Position": [0, 5, -160],
+            "Color": [0.235, 0.235, 0.235],
+            "Material": "Metal"
+          }
+        },
+        "ZoneSign_Insane": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [0.5, 6, 0.5],
+            "Position": [0, 5, -200],
+            "Color": [0.235, 0.235, 0.235],
+            "Material": "Metal"
+          }
+        },
+        "ZoneSign_Nightmare": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [0.5, 6, 0.5],
+            "Position": [0, 5, -240],
+            "Color": [0.235, 0.235, 0.235],
+            "Material": "Metal"
+          }
+        },
+        "ZoneSign_Ancient": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [0.5, 6, 0.5],
+            "Position": [0, 5, -280],
+            "Color": [0.235, 0.235, 0.235],
+            "Material": "Metal"
+          }
+        },
+
+        "Portal_PillarL": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [3, 20, 3],
+            "Position": [-8, 11, -305],
+            "Color": [0.235, 0.157, 0.314],
+            "Material": "Slate"
+          }
+        },
+        "Portal_PillarR": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [3, 20, 3],
+            "Position": [8, 11, -305],
+            "Color": [0.235, 0.157, 0.314],
+            "Material": "Slate"
+          }
+        },
+        "Portal_Arch": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [19, 3, 3],
+            "Position": [0, 22, -305],
+            "Color": [0.235, 0.157, 0.314],
+            "Material": "Slate"
+          }
+        },
+        "Portal_Glow": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [13, 18, 1],
+            "Position": [0, 11, -305],
+            "Color": [0.863, 0.0, 0.706],
+            "Material": "Neon",
+            "Transparency": 0.3,
+            "CanCollide": false
+          }
+        }
+      }
+    },
+
+    "SpawnLocation": {
+      "$className": "SpawnLocation",
+      "$properties": {
+        "Anchored": true,
+        "Position": [0, 1, 0],
+        "Size": [8, 1, 8],
+        "Transparency": 1,
+        "CanCollide": false
+      }
+    },
+
+    "Lighting": {
+      "$properties": {
+        "Ambient": [0.3, 0.3, 0.3],
+        "Brightness": 2,
+        "GlobalShadows": true,
+        "Outlines": false,
+        "Technology": "Voxel",
+        "ClockTime": 14,
+        "GeographicLatitude": 41.7
+      }
+    },
+
+    "SoundService": {
+      "$properties": {
+        "RespectFilteringEnabled": true
+      }
+    }
+  }
+}
