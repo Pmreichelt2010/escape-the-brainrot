@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(node -e \"JSON.parse\\(require\\('fs'\\).readFileSync\\('default.project.json', 'utf8'\\)\\); console.log\\('JSON ok'\\)\")",
+      "mcp__robloxstudio__search_objects",
+      "Bash(/c/Users/Pmrei/.rokit/bin/stylua.exe src/server/leaderboards/)",
+      "Bash(/c/Users/Pmrei/.rokit/bin/selene.exe src/server/leaderboards/LeaderboardsManager.luau)",
+      "Bash(/c/Users/Pmrei/.rokit/bin/luau-lsp.exe analyze *)",
+      "Bash(echo \"exit=$?\")",
+      "Bash(~/.rokit/bin/luau-lsp.exe analyze *)",
+      "Bash(~/.rokit/bin/stylua.exe src/client/MainMenu.luau)",
+      "Bash(~/.rokit/bin/selene.exe src/client/MainMenu.luau)",
+      "Bash(~/.rokit/bin/stylua.exe src/client/MainMenu.luau src/client/NavigationBar.luau)",
+      "Bash(~/.rokit/bin/selene.exe src/client/MainMenu.luau src/client/NavigationBar.luau)",
+      "Bash(python -c \"import json; json.load\\(open\\(r'c:\\\\Users\\\\Pmrei\\\\Desktop\\\\Escape The Brainrot Base\\\\default.project.json'\\)\\); print\\('valid JSON'\\)\")"
+    ]
+  }
+}

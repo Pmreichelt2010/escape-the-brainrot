@@ -1,115 +1,125 @@
 --[[
 	MoneyManager Module
-	Handles passive income generation, money add/remove, and client sync.
+	Handles passive income generation (deltaTime-based), money add/remove, and
+	client sync.
 
-	Responsibilities:
-	- Run a 1-second income loop for all online players
-	- Calculate income from placed brainrots + rebirth boost + premium perks
-	- Provide addMoney / removeMoney helpers for other managers
-	- Fire UpdateMoney remote to keep clients in sync
+	Per spec:
+	- Income is applied every frame:  money += incomePerSec * dt
+	- Fractional money is kept in a high-resolution field and flushed to
+	  the integer `data.money` whenever whole dollars accrue.
+	- UpdateMoney is throttled to at most ~10 Hz to avoid remote spam.
+	- UpdateIncome is pushed whenever a player's per-second income changes.
 ]]
 
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 
-local GameConfig = require(game.ReplicatedStorage.Shared.GameConfig)
 local BrainrotData = require(game.ReplicatedStorage.Shared.BrainrotData)
+local GameConfig = require(game.ReplicatedStorage.Shared.GameConfig)
 
 local Remotes = game.ReplicatedStorage.Remotes
 local UpdateMoney = Remotes.UpdateMoney
+local UpdateIncome = Remotes.UpdateIncome
 
-local PlayerManager -- set in init() to avoid circular require
+local PlayerManager
 
 local MoneyManager = {}
+
+-- Fractional accumulator per player (dollars below one cent of a dollar)
+local fractionalMoney: { [number]: number } = {}
+
+-- Last income we broadcast to each client (to detect changes)
+local lastIncomeBroadcast: { [number]: number } = {}
+
+-- Throttle state for money broadcasts (accumulated time since last send)
+local moneyBroadcastTimer: { [number]: number } = {}
+local MONEY_BROADCAST_INTERVAL = 0.1 -- 10 Hz
 
 -- ============================================================
 -- PRIVATE FUNCTIONS
 -- ============================================================
 
---- Calculate total income per second for a player
 local function calculateIncome(data): number
-	local baseIncome = 0
+    local baseIncome = 0
+    for _, brainrotName in pairs(data.placedBrainrots) do
+        local info = BrainrotData[brainrotName]
+        if info then
+            baseIncome = baseIncome + info.incomePerSec
+        end
+    end
 
-	-- Sum income from all placed brainrots
-	for _, brainrotName in pairs(data.placedBrainrots) do
-		local brainrotInfo = BrainrotData[brainrotName]
-		if brainrotInfo then
-			baseIncome = baseIncome + brainrotInfo.incomePerSec
-		end
-	end
+    local rebirthMultiplier = 1 + (data.rebirthLevel * GameConfig.REBIRTH_BOOST_PER_LEVEL / 100)
+    local income = baseIncome * rebirthMultiplier
 
-	-- Apply rebirth boost: +REBIRTH_BOOST_PER_LEVEL% per rebirth level
-	local rebirthMultiplier = 1 + (data.rebirthLevel * GameConfig.REBIRTH_BOOST_PER_LEVEL / 100)
-	local income = baseIncome * rebirthMultiplier
+    if data.premiumPerks and data.premiumPerks.doubleMoney then
+        income = income * 2
+    end
 
-	-- Apply double money perk
-	if data.premiumPerks and data.premiumPerks.doubleMoney then
-		income = income * 2
-	end
+    return income
+end
 
-	return income
+local function flushMoney(player: Player, data)
+    local leaderstats = player:FindFirstChild("leaderstats")
+    if leaderstats then
+        local moneyValue = leaderstats:FindFirstChild("Money")
+        if moneyValue then
+            moneyValue.Value = data.money
+        end
+    end
+    UpdateMoney:FireClient(player, data.money)
 end
 
 -- ============================================================
 -- PUBLIC API
 -- ============================================================
 
---- Add money to a player and sync to client
 function MoneyManager.addMoney(player: Player, amount: number)
-	local data = PlayerManager.getData(player)
-	if not data then return end
-
-	data.money = data.money + amount
-
-	-- Update leaderstats
-	local leaderstats = player:FindFirstChild("leaderstats")
-	if leaderstats then
-		local moneyValue = leaderstats:FindFirstChild("Money")
-		if moneyValue then
-			moneyValue.Value = data.money
-		end
-	end
-
-	-- Sync to client
-	UpdateMoney:FireClient(player, data.money)
+    local data = PlayerManager.getData(player)
+    if not data then
+        return
+    end
+    data.money = data.money + amount
+    flushMoney(player, data)
 end
 
---- Remove money from a player. Returns true if successful (had enough).
 function MoneyManager.removeMoney(player: Player, amount: number): boolean
-	local data = PlayerManager.getData(player)
-	if not data then return false end
-
-	if data.money < amount then
-		return false
-	end
-
-	data.money = data.money - amount
-
-	-- Update leaderstats
-	local leaderstats = player:FindFirstChild("leaderstats")
-	if leaderstats then
-		local moneyValue = leaderstats:FindFirstChild("Money")
-		if moneyValue then
-			moneyValue.Value = data.money
-		end
-	end
-
-	-- Sync to client
-	UpdateMoney:FireClient(player, data.money)
-	return true
+    local data = PlayerManager.getData(player)
+    if not data then
+        return false
+    end
+    if data.money < amount then
+        return false
+    end
+    data.money = data.money - amount
+    flushMoney(player, data)
+    return true
 end
 
---- Get a player's current money
+--- Set a player's money to an exact amount (admin use).
+function MoneyManager.setMoney(player: Player, amount: number): boolean
+    local data = PlayerManager.getData(player)
+    if not data then
+        return false
+    end
+    data.money = math.max(0, amount)
+    flushMoney(player, data)
+    return true
+end
+
 function MoneyManager.getMoney(player: Player): number
-	local data = PlayerManager.getData(player)
-	if not data then return 0 end
-	return data.money
+    local data = PlayerManager.getData(player)
+    if not data then
+        return 0
+    end
+    return data.money
 end
 
---- Get income per second for display purposes
 function MoneyManager.getIncomePerSec(player: Player): number
-	local data = PlayerManager.getData(player)
-	if not data then return 0 end
-	return calculateIncome(data)
+    local data = PlayerManager.getData(player)
+    if not data then
+        return 0
+    end
+    return calculateIncome(data)
 end
 
 -- ============================================================
@@ -117,43 +127,65 @@ end
 -- ============================================================
 
 function MoneyManager.init()
-	PlayerManager = require(script.Parent.PlayerManager)
+    PlayerManager = require(script.Parent.PlayerManager)
 
-	-- Passive income loop: every MONEY_UPDATE_INTERVAL seconds
-	task.spawn(function()
-		while true do
-			task.wait(GameConfig.MONEY_UPDATE_INTERVAL)
+    -- DeltaTime-based passive income. Each frame:
+    --   fractional += income * dt
+    --   whole     = floor(fractional)
+    --   money     += whole
+    --   fractional -= whole
+    RunService.Heartbeat:Connect(function(dt: number)
+        for _, player in ipairs(Players:GetPlayers()) do
+            local data = PlayerManager.getData(player)
+            if data then
+                local income = calculateIncome(data)
 
-			for _, player in ipairs(Players:GetPlayers()) do
-				local data = PlayerManager.getData(player)
-				if data then
-					local income = calculateIncome(data)
-					if income > 0 then
-						data.money = data.money + income
+                -- Broadcast income changes immediately (not throttled)
+                local userId = player.UserId
+                local last = lastIncomeBroadcast[userId]
+                if last ~= income then
+                    lastIncomeBroadcast[userId] = income
+                    UpdateIncome:FireClient(player, income)
+                end
 
-						-- Update leaderstats
-						local leaderstats = player:FindFirstChild("leaderstats")
-						if leaderstats then
-							local moneyValue = leaderstats:FindFirstChild("Money")
-							if moneyValue then
-								moneyValue.Value = data.money
-							end
-						end
+                if income > 0 then
+                    local frac = (fractionalMoney[userId] or 0) + income * dt
+                    local whole = math.floor(frac)
+                    if whole > 0 then
+                        data.money = data.money + whole
+                        frac = frac - whole
 
-						-- Sync to client
-						UpdateMoney:FireClient(player, data.money)
-					end
-				end
-			end
+                        local leaderstats = player:FindFirstChild("leaderstats")
+                        if leaderstats then
+                            local moneyValue = leaderstats:FindFirstChild("Money")
+                            if moneyValue then
+                                moneyValue.Value = data.money
+                            end
+                        end
 
-			if GameConfig.DEBUG_MODE then
-				-- Only log occasionally to reduce spam
-				-- (every 60 ticks = ~60 seconds)
-			end
-		end
-	end)
+                        -- Throttle client broadcast to ~10 Hz
+                        local t = (moneyBroadcastTimer[userId] or 0) + dt
+                        if t >= MONEY_BROADCAST_INTERVAL then
+                            UpdateMoney:FireClient(player, data.money)
+                            t = 0
+                        end
+                        moneyBroadcastTimer[userId] = t
+                    end
+                    fractionalMoney[userId] = frac
+                else
+                    fractionalMoney[userId] = 0
+                end
+            end
+        end
+    end)
 
-	print("[MoneyManager] Initialized.")
+    Players.PlayerRemoving:Connect(function(player)
+        fractionalMoney[player.UserId] = nil
+        lastIncomeBroadcast[player.UserId] = nil
+        moneyBroadcastTimer[player.UserId] = nil
+    end)
+
+    print("[MoneyManager] Initialized (deltaTime mode).")
 end
 
 return MoneyManager

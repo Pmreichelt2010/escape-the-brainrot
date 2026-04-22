@@ -1,0 +1,15 @@
+{
+  "[luau]": {
+    "editor.defaultFormatter": "JohnnyMorganz.stylua",
+    "editor.formatOnSave": true
+  },
+  "[lua]": {
+    "editor.defaultFormatter": "JohnnyMorganz.stylua",
+    "editor.formatOnSave": true
+  },
+  "selene.run": "onType",
+  "files.associations": {
+    "*.luau": "luau",
+    "*.lua": "lua"
+  }
+}

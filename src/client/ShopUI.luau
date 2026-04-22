@@ -1,250 +1,326 @@
+--!strict
 --[[
-	ShopUI Module
-	Creates and manages the Shop window and its item entries.
+    ShopUI Module
+    Robux shop window. Card-grid design, no icons/emojis for now — each card
+    has a blank image slot at the top that later gets populated with an icon.
 ]]
 
+local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
+
+local GameConfig = require(game.ReplicatedStorage.Shared.GameConfig)
+local ShopData = require(game.ReplicatedStorage.Shared.ShopData)
+
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
 -- ============================================================
--- CONFIGURATION
+-- THEME
 -- ============================================================
 
 local COLORS = {
-	panelBackground = Color3.fromRGB(30, 30, 30),
-	titleBar = Color3.fromRGB(40, 40, 40),
-	titleText = Color3.fromRGB(255, 255, 255),
-	itemBackground = Color3.fromRGB(45, 45, 45),
-	itemText = Color3.fromRGB(230, 230, 230),
-	accent = Color3.fromRGB(0, 170, 255),
-	buttonBorder = Color3.fromRGB(0, 0, 0),
-	scrollBar = Color3.fromRGB(80, 80, 80),
+    panelBackground = Color3.fromRGB(38, 20, 60),
+    panelTransparency = 0.25,
+    panelBorder = Color3.fromRGB(140, 90, 220),
+    titleBar = Color3.fromRGB(26, 24, 46),
+    titleAccent = Color3.fromRGB(180, 130, 255),
+    titleText = Color3.fromRGB(245, 240, 255),
+
+    cardBackground = Color3.fromRGB(28, 30, 50),
+    cardBorder = Color3.fromRGB(70, 60, 120),
+    cardImageSlot = Color3.fromRGB(20, 22, 38),
+
+    nameText = Color3.fromRGB(245, 240, 255),
+    descText = Color3.fromRGB(160, 160, 180),
+
+    buyButtonTop = Color3.fromRGB(70, 220, 120),
+    buyButtonBottom = Color3.fromRGB(30, 160, 70),
+    buyButtonStroke = Color3.fromRGB(20, 120, 50),
+    buyText = Color3.fromRGB(255, 255, 255),
+    buyShadow = Color3.fromRGB(10, 60, 25),
+
+    scrollBar = Color3.fromRGB(80, 70, 130),
 }
 
+local CARD_SIZE = Vector2.new(290, 240)
+local CARD_GAP = 14
+
 -- ============================================================
--- UI CREATION
+-- HELPERS
+-- ============================================================
+
+local function addCorner(instance: Instance, radius: number): UICorner
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, radius)
+    corner.Parent = instance
+    return corner
+end
+
+local function addStroke(instance: Instance, color: Color3, thickness: number, transparency: number?): UIStroke
+    local stroke = Instance.new("UIStroke")
+    stroke.Color = color
+    stroke.Thickness = thickness
+    stroke.Transparency = transparency or 0
+    stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+    stroke.Parent = instance
+    return stroke
+end
+
+local function addGradient(instance: Instance, colorTop: Color3, colorBottom: Color3, rotation: number?): UIGradient
+    local gradient = Instance.new("UIGradient")
+    gradient.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, colorTop),
+        ColorSequenceKeypoint.new(1, colorBottom),
+    })
+    gradient.Rotation = rotation or 90
+    gradient.Parent = instance
+    return gradient
+end
+
+local function buildCard(parent: Instance, item: { [string]: any }): Frame
+    local card = Instance.new("Frame")
+    card.Name = "Card_" .. tostring(item.id)
+    card.Size = UDim2.fromOffset(CARD_SIZE.X, CARD_SIZE.Y)
+    card.BackgroundColor3 = COLORS.cardBackground
+    card.BorderSizePixel = 0
+    card.LayoutOrder = item.order
+    card.Parent = parent
+
+    addCorner(card, 10)
+    addStroke(card, COLORS.cardBorder, 1, 0.2)
+
+    -- Image slot (blank for now — later gets the item icon)
+    local imageSlot = Instance.new("Frame")
+    imageSlot.Name = "ImageSlot"
+    imageSlot.Position = UDim2.fromOffset(12, 12)
+    imageSlot.Size = UDim2.new(1, -24, 0, 96)
+    imageSlot.BackgroundColor3 = COLORS.cardImageSlot
+    imageSlot.BorderSizePixel = 0
+    imageSlot.Parent = card
+    addCorner(imageSlot, 8)
+
+    -- Name
+    local nameLabel = Instance.new("TextLabel")
+    nameLabel.Name = "Name"
+    nameLabel.Position = UDim2.fromOffset(12, 116)
+    nameLabel.Size = UDim2.new(1, -24, 0, 22)
+    nameLabel.BackgroundTransparency = 1
+    nameLabel.Text = item.name
+    nameLabel.TextColor3 = COLORS.nameText
+    nameLabel.TextSize = 18
+    nameLabel.Font = Enum.Font.GothamBold
+    nameLabel.TextXAlignment = Enum.TextXAlignment.Left
+    nameLabel.TextYAlignment = Enum.TextYAlignment.Center
+    nameLabel.TextTruncate = Enum.TextTruncate.AtEnd
+    nameLabel.Parent = card
+
+    -- Description
+    local descLabel = Instance.new("TextLabel")
+    descLabel.Name = "Desc"
+    descLabel.Position = UDim2.fromOffset(12, 140)
+    descLabel.Size = UDim2.new(1, -24, 0, 42)
+    descLabel.BackgroundTransparency = 1
+    descLabel.Text = item.description
+    descLabel.TextColor3 = COLORS.descText
+    descLabel.TextSize = 12
+    descLabel.Font = Enum.Font.Gotham
+    descLabel.TextXAlignment = Enum.TextXAlignment.Left
+    descLabel.TextYAlignment = Enum.TextYAlignment.Top
+    descLabel.TextWrapped = true
+    descLabel.Parent = card
+
+    -- Buy button
+    local buyBtn = Instance.new("TextButton")
+    buyBtn.Name = "BuyBtn"
+    buyBtn.AnchorPoint = Vector2.new(0.5, 1)
+    buyBtn.Position = UDim2.new(0.5, 0, 1, -12)
+    buyBtn.Size = UDim2.new(1, -24, 0, 40)
+    buyBtn.BackgroundColor3 = COLORS.buyButtonTop
+    buyBtn.AutoButtonColor = false
+    buyBtn.Text = string.format("BUY  •  %d R$", item.robuxPrice)
+    buyBtn.TextColor3 = COLORS.buyText
+    buyBtn.TextSize = 20
+    buyBtn.Font = Enum.Font.GothamBlack
+    buyBtn.TextStrokeColor3 = COLORS.buyShadow
+    buyBtn.TextStrokeTransparency = 0
+    buyBtn.Parent = card
+    addCorner(buyBtn, 8)
+    addGradient(buyBtn, COLORS.buyButtonTop, COLORS.buyButtonBottom)
+    addStroke(buyBtn, COLORS.buyButtonStroke, 1.5, 0)
+
+    -- Hover/press feedback without changing the core color
+    buyBtn.MouseEnter:Connect(function()
+        buyBtn.BackgroundTransparency = 0.1
+    end)
+    buyBtn.MouseLeave:Connect(function()
+        buyBtn.BackgroundTransparency = 0
+    end)
+
+    buyBtn.MouseButton1Click:Connect(function()
+        local productId = GameConfig.DEV_PRODUCTS[item.devProductKey]
+        if productId and productId > 0 then
+            MarketplaceService:PromptProductPurchase(player, productId)
+        else
+            warn("[ShopUI] DevProduct not configured for: " .. tostring(item.devProductKey))
+        end
+    end)
+
+    return card
+end
+
+-- ============================================================
+-- MAIN
 -- ============================================================
 
 local ShopUI = {}
 
 function ShopUI.create()
-	-- ScreenGui
-	local screenGui = Instance.new("ScreenGui")
-	screenGui.Name = "ShopGui"
-	screenGui.ResetOnSpawn = false
-	screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+    local screenGui = Instance.new("ScreenGui")
+    screenGui.Name = "ShopGui"
+    screenGui.ResetOnSpawn = false
+    screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+    screenGui.IgnoreGuiInset = true
 
-	-- --------------------------------------------------------
-	-- Shop Frame (centered popup)
-	-- --------------------------------------------------------
-	local shopFrame = Instance.new("Frame")
-	shopFrame.Name = "ShopFrame"
-	shopFrame.AnchorPoint = Vector2.new(0.5, 0.5)
-	shopFrame.Position = UDim2.fromScale(0.5, 0.5)
-	shopFrame.Size = UDim2.fromOffset(340, 400)
-	shopFrame.BackgroundColor3 = COLORS.panelBackground
-	shopFrame.BackgroundTransparency = 0.05
-	shopFrame.BorderSizePixel = 0
-	shopFrame.Visible = false
-	shopFrame.Parent = screenGui
+    -- ----- Main window ------------------------------------------
+    local shopFrame = Instance.new("Frame")
+    shopFrame.Name = "ShopFrame"
+    shopFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+    shopFrame.Position = UDim2.fromScale(0.5, 0.5)
+    shopFrame.Size = UDim2.fromOffset(640, 540)
+    shopFrame.BackgroundColor3 = COLORS.panelBackground
+    shopFrame.BackgroundTransparency = COLORS.panelTransparency
+    shopFrame.BorderSizePixel = 0
+    shopFrame.Visible = false
+    shopFrame.Parent = screenGui
+    addCorner(shopFrame, 14)
+    addStroke(shopFrame, COLORS.panelBorder, 2, 0.2)
 
-	local frameCorner = Instance.new("UICorner")
-	frameCorner.CornerRadius = UDim.new(0, 8)
-	frameCorner.Parent = shopFrame
+    -- Glow behind the panel (subtle purple bloom)
+    local outerGlow = Instance.new("Frame")
+    outerGlow.Name = "OuterGlow"
+    outerGlow.AnchorPoint = Vector2.new(0.5, 0.5)
+    outerGlow.Position = UDim2.fromScale(0.5, 0.5)
+    outerGlow.Size = UDim2.new(1, 60, 1, 60)
+    outerGlow.BackgroundColor3 = COLORS.panelBorder
+    outerGlow.BackgroundTransparency = 0.88
+    outerGlow.ZIndex = 0
+    outerGlow.Parent = shopFrame
+    addCorner(outerGlow, 24)
 
-	local frameStroke = Instance.new("UIStroke")
-	frameStroke.Color = COLORS.accent
-	frameStroke.Thickness = 1
-	frameStroke.Transparency = 0.5
-	frameStroke.Parent = shopFrame
+    -- ----- Title bar --------------------------------------------
+    local titleBar = Instance.new("Frame")
+    titleBar.Name = "TitleBar"
+    titleBar.Size = UDim2.new(1, 0, 0, 52)
+    titleBar.BackgroundColor3 = COLORS.titleBar
+    titleBar.BorderSizePixel = 0
+    titleBar.Parent = shopFrame
+    addCorner(titleBar, 14)
 
-	-- Title bar
-	local titleBar = Instance.new("Frame")
-	titleBar.Name = "TitleBar"
-	titleBar.Size = UDim2.new(1, 0, 0, 40)
-	titleBar.BackgroundColor3 = COLORS.titleBar
-	titleBar.BorderSizePixel = 0
-	titleBar.Parent = shopFrame
+    -- Mask to square off the title bar's bottom corners
+    local titleMask = Instance.new("Frame")
+    titleMask.Name = "BottomMask"
+    titleMask.Position = UDim2.new(0, 0, 1, -14)
+    titleMask.Size = UDim2.new(1, 0, 0, 14)
+    titleMask.BackgroundColor3 = COLORS.titleBar
+    titleMask.BorderSizePixel = 0
+    titleMask.Parent = titleBar
 
-	local titleCorner = Instance.new("UICorner")
-	titleCorner.CornerRadius = UDim.new(0, 8)
-	titleCorner.Parent = titleBar
+    -- Thin accent line under the title bar
+    local accentLine = Instance.new("Frame")
+    accentLine.Name = "Accent"
+    accentLine.AnchorPoint = Vector2.new(0, 1)
+    accentLine.Position = UDim2.fromScale(0, 1)
+    accentLine.Size = UDim2.new(1, 0, 0, 2)
+    accentLine.BackgroundColor3 = COLORS.titleAccent
+    accentLine.BorderSizePixel = 0
+    accentLine.Parent = titleBar
 
-	-- Bottom mask to square off title bar bottom corners
-	local titleMask = Instance.new("Frame")
-	titleMask.Name = "BottomMask"
-	titleMask.Position = UDim2.new(0, 0, 1, -8)
-	titleMask.Size = UDim2.new(1, 0, 0, 8)
-	titleMask.BackgroundColor3 = COLORS.titleBar
-	titleMask.BorderSizePixel = 0
-	titleMask.Parent = titleBar
+    local titleLabel = Instance.new("TextLabel")
+    titleLabel.Name = "Title"
+    titleLabel.AnchorPoint = Vector2.new(0, 0.5)
+    titleLabel.Position = UDim2.new(0, 22, 0.5, 0)
+    titleLabel.Size = UDim2.new(1, -60, 1, 0)
+    titleLabel.BackgroundTransparency = 1
+    titleLabel.Text = "SHOP"
+    titleLabel.TextColor3 = COLORS.titleText
+    titleLabel.TextSize = 22
+    titleLabel.Font = Enum.Font.GothamBlack
+    titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+    titleLabel.Parent = titleBar
 
-	local titleLabel = Instance.new("TextLabel")
-	titleLabel.Name = "TitleLabel"
-	titleLabel.Size = UDim2.fromScale(1, 1)
-	titleLabel.BackgroundTransparency = 1
-	titleLabel.Text = "Shop"
-	titleLabel.TextColor3 = COLORS.titleText
-	titleLabel.TextSize = 20
-	titleLabel.Font = Enum.Font.GothamBold
-	titleLabel.Parent = titleBar
+    -- Close button
+    local closeButton = Instance.new("TextButton")
+    closeButton.Name = "CloseButton"
+    closeButton.AnchorPoint = Vector2.new(1, 0.5)
+    closeButton.Position = UDim2.new(1, -14, 0.5, 0)
+    closeButton.Size = UDim2.fromOffset(32, 32)
+    closeButton.BackgroundColor3 = COLORS.cardBackground
+    closeButton.Text = "X"
+    closeButton.TextColor3 = COLORS.titleText
+    closeButton.TextSize = 16
+    closeButton.Font = Enum.Font.GothamBold
+    closeButton.AutoButtonColor = false
+    closeButton.Parent = titleBar
+    addCorner(closeButton, 8)
+    addStroke(closeButton, COLORS.cardBorder, 1, 0.2)
 
-	-- Close button (X)
-	local closeButton = Instance.new("TextButton")
-	closeButton.Name = "CloseButton"
-	closeButton.AnchorPoint = Vector2.new(1, 0)
-	closeButton.Position = UDim2.new(1, -6, 0, 6)
-	closeButton.Size = UDim2.fromOffset(28, 28)
-	closeButton.BackgroundTransparency = 1
-	closeButton.Text = "X"
-	closeButton.TextColor3 = COLORS.titleText
-	closeButton.TextSize = 16
-	closeButton.Font = Enum.Font.GothamBold
-	closeButton.Parent = titleBar
+    closeButton.MouseEnter:Connect(function()
+        closeButton.BackgroundColor3 = Color3.fromRGB(60, 40, 80)
+    end)
+    closeButton.MouseLeave:Connect(function()
+        closeButton.BackgroundColor3 = COLORS.cardBackground
+    end)
 
-	-- --------------------------------------------------------
-	-- Scrolling content area
-	-- --------------------------------------------------------
-	local shopScroll = Instance.new("ScrollingFrame")
-	shopScroll.Name = "ShopScroll"
-	shopScroll.Position = UDim2.new(0, 0, 0, 44)
-	shopScroll.Size = UDim2.new(1, 0, 1, -44)
-	shopScroll.BackgroundTransparency = 1
-	shopScroll.BorderSizePixel = 0
-	shopScroll.ScrollBarThickness = 4
-	shopScroll.ScrollBarImageColor3 = COLORS.scrollBar
-	shopScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
-	shopScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
-	shopScroll.Parent = shopFrame
+    -- ----- Scroll / grid ----------------------------------------
+    local shopScroll = Instance.new("ScrollingFrame")
+    shopScroll.Name = "ShopScroll"
+    shopScroll.Position = UDim2.fromOffset(0, 54)
+    shopScroll.Size = UDim2.new(1, 0, 1, -54)
+    shopScroll.BackgroundTransparency = 1
+    shopScroll.BorderSizePixel = 0
+    shopScroll.ScrollBarThickness = 5
+    shopScroll.ScrollBarImageColor3 = COLORS.scrollBar
+    shopScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+    shopScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    shopScroll.Parent = shopFrame
 
-	local listLayout = Instance.new("UIListLayout")
-	listLayout.SortOrder = Enum.SortOrder.LayoutOrder
-	listLayout.Padding = UDim.new(0, 8)
-	listLayout.Parent = shopScroll
+    local gridLayout = Instance.new("UIGridLayout")
+    gridLayout.CellSize = UDim2.fromOffset(CARD_SIZE.X, CARD_SIZE.Y)
+    gridLayout.CellPadding = UDim2.fromOffset(CARD_GAP, CARD_GAP)
+    gridLayout.SortOrder = Enum.SortOrder.LayoutOrder
+    gridLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+    gridLayout.Parent = shopScroll
 
-	local scrollPadding = Instance.new("UIPadding")
-	scrollPadding.PaddingTop = UDim.new(0, 8)
-	scrollPadding.PaddingBottom = UDim.new(0, 8)
-	scrollPadding.PaddingLeft = UDim.new(0, 10)
-	scrollPadding.PaddingRight = UDim.new(0, 10)
-	scrollPadding.Parent = shopScroll
+    local scrollPadding = Instance.new("UIPadding")
+    scrollPadding.PaddingTop = UDim.new(0, 16)
+    scrollPadding.PaddingBottom = UDim.new(0, 16)
+    scrollPadding.PaddingLeft = UDim.new(0, 16)
+    scrollPadding.PaddingRight = UDim.new(0, 16)
+    scrollPadding.Parent = shopScroll
 
-	-- --------------------------------------------------------
-	-- Populate Robux shop items from ShopData
-	-- --------------------------------------------------------
-	local ShopData = require(game.ReplicatedStorage.Shared.ShopData)
-	local Remotes = game.ReplicatedStorage.Remotes
+    -- ----- Populate cards ---------------------------------------
+    for _, item in ipairs(ShopData.robuxItems) do
+        buildCard(shopScroll, item)
+    end
 
-	for _, item in ipairs(ShopData.robuxItems) do
-		local itemFrame = Instance.new("Frame")
-		itemFrame.Name = "Item_" .. item.id
-		itemFrame.Size = UDim2.new(1, 0, 0, 55)
-		itemFrame.BackgroundColor3 = COLORS.itemBackground
-		itemFrame.BorderSizePixel = 0
-		itemFrame.LayoutOrder = item.order
-		itemFrame.Parent = shopScroll
+    screenGui.Parent = playerGui
 
-		local itemCorner = Instance.new("UICorner")
-		itemCorner.CornerRadius = UDim.new(0, 6)
-		itemCorner.Parent = itemFrame
-
-		-- Robux icon
-		local robuxIcon = Instance.new("TextLabel")
-		robuxIcon.Name = "RobuxIcon"
-		robuxIcon.Position = UDim2.new(0, 10, 0, 0)
-		robuxIcon.Size = UDim2.new(0, 30, 1, 0)
-		robuxIcon.BackgroundTransparency = 1
-		robuxIcon.Text = "R$"
-		robuxIcon.TextColor3 = COLORS.accent
-		robuxIcon.TextSize = 18
-		robuxIcon.Font = Enum.Font.GothamBold
-		robuxIcon.Parent = itemFrame
-
-		-- Item name + description
-		local nameLabel = Instance.new("TextLabel")
-		nameLabel.Name = "NameLabel"
-		nameLabel.Position = UDim2.new(0, 44, 0, 4)
-		nameLabel.Size = UDim2.new(1, -120, 0, 20)
-		nameLabel.BackgroundTransparency = 1
-		nameLabel.Text = item.name
-		nameLabel.TextColor3 = COLORS.itemText
-		nameLabel.TextSize = 14
-		nameLabel.Font = Enum.Font.GothamBold
-		nameLabel.TextXAlignment = Enum.TextXAlignment.Left
-		nameLabel.Parent = itemFrame
-
-		local descLabel = Instance.new("TextLabel")
-		descLabel.Name = "DescLabel"
-		descLabel.Position = UDim2.new(0, 44, 0, 24)
-		descLabel.Size = UDim2.new(1, -120, 0, 22)
-		descLabel.BackgroundTransparency = 1
-		descLabel.Text = item.description
-		descLabel.TextColor3 = Color3.fromRGB(160, 160, 160)
-		descLabel.TextSize = 11
-		descLabel.Font = Enum.Font.Gotham
-		descLabel.TextXAlignment = Enum.TextXAlignment.Left
-		descLabel.TextWrapped = true
-		descLabel.Parent = itemFrame
-
-		-- Buy button with price
-		local buyBtn = Instance.new("TextButton")
-		buyBtn.Name = "BuyBtn"
-		buyBtn.AnchorPoint = Vector2.new(1, 0.5)
-		buyBtn.Position = UDim2.new(1, -8, 0.5, 0)
-		buyBtn.Size = UDim2.fromOffset(65, 30)
-		buyBtn.BackgroundColor3 = COLORS.accent
-		buyBtn.Text = item.robuxPrice .. " R$"
-		buyBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-		buyBtn.TextSize = 13
-		buyBtn.Font = Enum.Font.GothamBold
-		buyBtn.Parent = itemFrame
-
-		local buyCorner = Instance.new("UICorner")
-		buyCorner.CornerRadius = UDim.new(0, 6)
-		buyCorner.Parent = buyBtn
-
-		-- Buy handler: prompt Robux purchase via MarketplaceService
-		local MarketplaceService = game:GetService("MarketplaceService")
-		local GameConfig = require(game.ReplicatedStorage.Shared.GameConfig)
-
-		buyBtn.MouseButton1Click:Connect(function()
-			local productId = GameConfig.DEV_PRODUCTS[item.devProductKey]
-			if productId and productId > 0 then
-				MarketplaceService:PromptProductPurchase(player, productId)
-			else
-				-- Dev products not configured yet
-				warn("[ShopUI] DevProduct not configured for: " .. item.devProductKey)
-			end
-		end)
-	end
-
-	-- --------------------------------------------------------
-	-- Parent to PlayerGui
-	-- --------------------------------------------------------
-	screenGui.Parent = playerGui
-
-	return {
-		screenGui = screenGui,
-		shopFrame = shopFrame,
-		closeButton = closeButton,
-		shopScroll = shopScroll,
-	}
+    return {
+        screenGui = screenGui,
+        shopFrame = shopFrame,
+        closeButton = closeButton,
+        shopScroll = shopScroll,
+    }
 end
 
--- ============================================================
--- LOGIC
--- ============================================================
-
 function ShopUI.init()
-	local ui = ShopUI.create()
+    local ui = ShopUI.create()
 
-	ui.closeButton.MouseButton1Click:Connect(function()
-		ui.shopFrame.Visible = false
-	end)
+    ui.closeButton.MouseButton1Click:Connect(function()
+        ui.shopFrame.Visible = false
+    end)
 
-	-- Return the shop frame so the MainMenu can reference it
-	return ui.shopFrame
+    return ui.shopFrame
 end
 
 return ShopUI

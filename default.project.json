@@ -22,9 +22,21 @@
         "EquipGear":       { "$className": "RemoteEvent" },
         "OpenLuckyBlock":  { "$className": "RemoteEvent" },
         "AdminCommand":    { "$className": "RemoteEvent" },
+        "AdminLog":        { "$className": "RemoteEvent" },
         "EventStarted":    { "$className": "RemoteEvent" },
         "EventEnded":      { "$className": "RemoteEvent" },
         "NotifySteal":     { "$className": "RemoteEvent" },
+        "ClaimFreeStarter":{ "$className": "RemoteEvent" },
+        "StarterClaimed":  { "$className": "RemoteEvent" },
+        "SlotInteract":    { "$className": "RemoteEvent" },
+        "UpdateIncome":    { "$className": "RemoteEvent" },
+        "SellGear":        { "$className": "RemoteEvent" },
+        "SelectHotbarSlot":{ "$className": "RemoteEvent" },
+        "UpdateGearState": { "$className": "RemoteEvent" },
+        "EquipGearFromInventory": { "$className": "RemoteEvent" },
+        "SwapHotbarSlots":  { "$className": "RemoteEvent" },
+        "MoveToInventory":  { "$className": "RemoteEvent" },
+        "MoveFromInventory":{ "$className": "RemoteEvent" },
         "GetInventory":    { "$className": "RemoteFunction" },
         "GetLeaderboard":  { "$className": "RemoteFunction" },
         "GetPlayerData":   { "$className": "RemoteFunction" }
@@ -78,77 +90,6 @@
 
       "Shops": {
         "$className": "Folder",
-
-        "SellStand_Platform": {
-          "$className": "Part",
-          "$properties": {
-            "Anchored": true,
-            "Size": [10, 0.5, 8],
-            "Position": [-73.85, 2.99, 11.66],
-            "Color": [0.314, 0.706, 0.314],
-            "Material": "SmoothPlastic"
-          }
-        },
-        "SellStand_Roof_Green": {
-          "$className": "Part",
-          "$properties": {
-            "Anchored": true,
-            "Size": [10, 0.3, 4],
-            "Position": [-73.85, 7.99, 9.66],
-            "Color": [0.235, 0.784, 0.235],
-            "Material": "SmoothPlastic"
-          }
-        },
-        "SellStand_Roof_White": {
-          "$className": "Part",
-          "$properties": {
-            "Anchored": true,
-            "Size": [10, 0.3, 4],
-            "Position": [-73.85, 7.99, 13.66],
-            "Color": [0.941, 0.941, 0.941],
-            "Material": "SmoothPlastic"
-          }
-        },
-        "SellStand_Pillar1": {
-          "$className": "Part",
-          "$properties": {
-            "Anchored": true,
-            "Size": [0.5, 5, 0.5],
-            "Position": [-78.35, 5.49, 8.16],
-            "Color": [0.392, 0.392, 0.392],
-            "Material": "Metal"
-          }
-        },
-        "SellStand_Pillar2": {
-          "$className": "Part",
-          "$properties": {
-            "Anchored": true,
-            "Size": [0.5, 5, 0.5],
-            "Position": [-69.35, 5.49, 8.16],
-            "Color": [0.392, 0.392, 0.392],
-            "Material": "Metal"
-          }
-        },
-        "SellStand_Pillar3": {
-          "$className": "Part",
-          "$properties": {
-            "Anchored": true,
-            "Size": [0.5, 5, 0.5],
-            "Position": [-78.35, 5.49, 15.16],
-            "Color": [0.392, 0.392, 0.392],
-            "Material": "Metal"
-          }
-        },
-        "SellStand_Pillar4": {
-          "$className": "Part",
-          "$properties": {
-            "Anchored": true,
-            "Size": [0.5, 5, 0.5],
-            "Position": [-69.35, 5.49, 15.16],
-            "Color": [0.392, 0.392, 0.392],
-            "Material": "Metal"
-          }
-        },
 
         "GearsStand_Platform": {
           "$className": "Part",
@@ -326,26 +267,6 @@
             "Color": [0.118, 0.314, 0.627],
             "Material": "SmoothPlastic",
             "Transparency": 0.3
-          }
-        },
-        "Hill_Left": {
-          "$className": "Part",
-          "$properties": {
-            "Anchored": true,
-            "Size": [40, 8, 300],
-            "Position": [-80, 4, -150],
-            "Color": [0.235, 0.549, 0.157],
-            "Material": "Grass"
-          }
-        },
-        "Hill_Right": {
-          "$className": "Part",
-          "$properties": {
-            "Anchored": true,
-            "Size": [40, 8, 300],
-            "Position": [80, 4, -150],
-            "Color": [0.235, 0.549, 0.157],
-            "Material": "Grass"
           }
         },
         "SpawnPlatform": {

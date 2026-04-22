@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__robloxstudio__search_objects",
+      "mcp__robloxstudio__get_instance_properties",
+      "mcp__robloxstudio__get_place_info",
+      "mcp__robloxstudio__get_instance_children"
+    ]
+  }
+}
